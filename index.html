@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102136"><title>Timeproof · Research integrity lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f3f5;color:#102136;font:1rem/1.5 system-ui,sans-serif}main{width:min(64rem,100% - 2rem);margin:2rem auto}header,.panel{border-radius:1.25rem;padding:clamp(1rem,4vw,2rem)}header{background:#102136;color:white}h1{margin:0;font-size:clamp(2rem,9vw,4.75rem);line-height:1.08;letter-spacing:-.055em}h2{margin:0 0 .4rem;line-height:1.2}p{margin:.5rem 0}.eyebrow{color:#a1eee0;font-weight:750;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem}.panel{background:#fff;margin:1rem 0;border:1px solid #ced8e0}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.75rem;margin:1rem 0}.card{border-radius:.9rem;padding:.9rem;background:#eaf4f2;color:#12382f}.card.flag{background:#fbe9de;color:#73290e}.number{font-size:2.2rem;font-weight:750;line-height:1.2}.badge{font-size:.75rem;font-weight:750;text-transform:uppercase}.choice{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}button{font:inherit;text-align:left;background:#102136;color:#fff;border:0;border-radius:.55rem;padding:.55rem .75rem;cursor:pointer}button[aria-pressed=true]{background:#086052}summary{cursor:pointer;font-weight:700}:focus-visible{outline:3px solid #a04600;outline-offset:3px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{text-align:left;padding:.55rem;border-bottom:1px solid #d9e2e7;vertical-align:top}caption{text-align:left;font-weight:700;padding:.5rem 0}.muted{color:#394f62;font-size:.91rem}@media(prefers-reduced-motion:no-preference){button{transition:background-color .16s ease}}
+</style></head><body><main>
+<header><p class="eyebrow">Research integrity lab / 01</p><h1>Timeproof</h1><p>Catch a finance model that knows the answer before the month ends.</p></header>
+<section class="panel" aria-labelledby="headline"><h2 id="headline">Perfect on paper. Invalid in practice.</h2><p>Same months, same labels. Only the timing of the input changes.</p>
+<div id="score" class="cards" aria-live="polite" aria-atomic="true">Calculating sample results…</div>
+<div class="choice" role="group" aria-label="Training period"><button type="button" data-end="5" aria-pressed="true">Train through June</button><button type="button" data-end="7" aria-pressed="false">Train through August</button></div>
+<p id="period" class="muted"></p></section>
+<section class="panel" aria-labelledby="evidence"><h2 id="evidence">Trace the leak</h2><p>For each held-out month, the timely rule uses an example score available at the start. The leaking rule uses the actual end-of-month outcome as its input. That column is a diagnostic, not a forecast.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Held-out months table"><table><caption>Held-out months · outcome labels are synthetic</caption><thead><tr><th scope="col">Month</th><th scope="col">Start score</th><th scope="col">Actual outcome</th><th scope="col">Timely rule</th><th scope="col">Leaking rule</th></tr></thead><tbody id="cases"></tbody></table></div>
+</section><section class="panel"><details><summary>Method, baseline and limits</summary><p>Classification, not investment advice: the target is an invented binary month label. Baseline always uses the training-period majority (ties resolve to Down). The timely rule, fixed before evaluation, predicts Up for a positive start score. The leaking rule intentionally copies the ending label to expose the worst case. Accuracy is hits divided by held-out months. Data were hand-authored to illustrate leakage, not sampled from markets. No returns, strategy, or real-world effectiveness are claimed. Small samples cannot establish an edge.</p></details></section>
+</main><script type="module">
+const SAMPLE = Object.freeze([
+ ['Jan',3,1],['Feb',0,0],['Mar',2,0],['Apr',1,1],['May',4,1],['Jun',1,0],
+ ['Jul',1,1],['Aug',2,0],['Sep',-2,1],['Oct',-3,0],['Nov',0,1],['Dec',1,0],
+].map(([month, signal, outcome], i)=>Object.freeze({month, i, signal, outcome})));
+const signed = val => Number(val > 0);
+function audit(rows, trainThrough=5) {
+ if (!Number.isInteger(trainThrough) || trainThrough < 1 || trainThrough >= rows.length-1) throw new RangeError('Provide at least two training months and one test month.');
+ if (rows.some((r,i)=>r.i!==i || !Number.isFinite(r.signal) || ![0,1].includes(r.outcome))) throw new TypeError('Expected ordered monthly scores and binary outcomes.');
+ const train=rows.slice(0,trainThrough+1);
+ const vote=Number(train.reduce((s,r)=>s+r.outcome,0)*2 > train.length);
+ const pairs=rows.slice(trainThrough+1).map(r=>({...r, baseline:vote, timely:signed(r.signal), leaked:r.outcome}));
+ const count=key=>pairs.filter(r=>r[key]===r.outcome).length;
+ const tally=Object.fromEntries(['baseline','timely','leaked'].map(key=>[key,count(key)]));
+ return {train, pairs, tally, n:pairs.length, vote};
+}
+
+const score=document.querySelector('#score'), cases=document.querySelector('#cases'), period=document.querySelector('#period');
+const label=n=>n===1?'Up':'Down';
+const opts=[...document.querySelectorAll('button[data-end]')];
+function draw(end) {
+ const a=audit(SAMPLE,end);
+ const card=(title,note,count,fl='')=>'<div class="card '+fl+'"><div class="badge">'+title+'</div><div class="number">'+count+' / '+a.n+'</div><div>'+note+'</div></div>';
+ score.innerHTML=card('Leak · invalid','Outcome copied from the future',a.tally.leaked,'flag')+card('Timely rule','Only the start score',a.tally.timely)+card('Baseline','Always '+label(a.vote),a.tally.baseline);
+ period.textContent='Training Jan–'+a.train.at(-1).month+'; testing '+a.pairs[0].month+'–'+a.pairs.at(-1).month+'. All three cards use the same test months.';
+ cases.innerHTML=a.pairs.map(r=>'<tr><th scope="row">'+r.month+'</th><td>'+r.signal+'</td><td>'+label(r.outcome)+'</td><td>'+label(r.timely)+(r.timely===r.outcome?' · hit':' · miss')+'</td><td>'+label(r.leaked)+' · leaked</td></tr>').join('');
+ opts.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.end)===end)));
+}
+opts.forEach(b=>b.addEventListener('click',()=>draw(Number(b.dataset.end))));
+draw(5);
+</script></body></html>
