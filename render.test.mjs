@@ -28,3 +28,57 @@ test('render callback updates the shared holdout, cards, rows, and selected stat
   assert.equal((nodes['#cases'].innerHTML.match(/<tr>/g)||[]).length,6);
  }finally{delete globalThis.document;}
 });
+
+test('deployed inline script stays in parity with the tested render module',async()=>{
+ // Exercise synthetic buttons for every legal split, not only the two exposed in the UI.
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+ const scripts=[...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
+ assert.equal(scripts.length,1,'expected exactly one deployed inline module');
+ const fixture=()=>{
+  const nodes=Object.fromEntries(['#score','#cases','#period'].map(s=>[s,target()]));
+  const scroll={...target(),scrollWidth:510,clientWidth:300,scrollLeft:0,listeners:{},
+   addEventListener(k,fn){this.listeners[k]=fn}};
+  nodes['.scroll']=scroll;
+  const buttons=Array.from({length:10},(_,i)=>({dataset:{end:String(i+1)},attrs:{},listeners:{},
+   setAttribute(k,v){this.attrs[k]=v},
+   addEventListener(k,fn){this.listeners[k]=fn}
+  }));
+  const document={querySelector:s=>nodes[s],querySelectorAll:s=>s==='button[data-end]'?buttons:[]};
+  const snapshot=()=>({cards:nodes['#score'].innerHTML,rows:nodes['#cases'].innerHTML,
+   period:nodes['#period'].textContent,pressed:buttons.map(b=>b.attrs['aria-pressed'])});
+  return {document,buttons,scroll,snapshot};
+ };
+ const modular=fixture(),deployed=fixture();
+ globalThis.document=modular.document;
+ try{await import('./ui.mjs?deployed-parity');}finally{delete globalThis.document;}
+ runInNewContext(scripts[0][1],{document:deployed.document},{filename:'index.html:inline'});
+ assert.deepEqual(deployed.snapshot(),modular.snapshot(),'default June cutoff');
+ for(let end=1;end<=10;end++){
+  modular.buttons[end-1].listeners.click();
+  deployed.buttons[end-1].listeners.click();
+  const actual=deployed.snapshot();
+  assert.deepEqual(actual,modular.snapshot(),'cutoff '+end);
+  assert.equal((actual.rows.match(/<tr>/g)||[]).length,11-end);
+  assert.equal(actual.pressed[end-1],'true');
+  assert.equal(actual.pressed.filter(v=>v==='true').length,1);
+ }
+ // The deployed page adds keyboard scrolling; its behavior is tested directly.
+ const scroll=deployed.scroll;
+ const key=(name,extra={})=>{
+  let prevented=0;
+  scroll.listeners.keydown({target:scroll,key:name,preventDefault(){prevented++},...extra});
+  return prevented;
+ };
+ assert.equal(key('ArrowLeft'),0,'allow native behavior at left edge');
+ assert.equal(key('ArrowRight',{ctrlKey:true}),0,'preserve modified keyboard shortcuts');
+ assert.equal(key('ArrowRight',{target:{}}),0,'ignore events from child elements');
+ assert.equal(scroll.scrollLeft,0);
+ assert.equal(key('ArrowRight'),1);
+ assert.equal(scroll.scrollLeft,48);
+ scroll.scrollLeft=200;
+ assert.equal(key('ArrowRight'),1);
+ assert.equal(scroll.scrollLeft,210,'clamp to maximum extent');
+ assert.equal(key('ArrowRight'),0,'allow native behavior at right edge');
+});
