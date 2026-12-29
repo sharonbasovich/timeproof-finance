@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const target=()=>({innerHTML:'',textContent:''});
+const target=()=>({innerHTML:'',textContent:'',checked:false,listeners:{},addEventListener(k,fn){this.listeners[k]=fn}});
 test('render callback updates the shared holdout, cards, rows, and selected state',async()=>{
- const nodes=Object.fromEntries(['#score','#cases','#period'].map(s=>[s,target()]));
+ const nodes=Object.fromEntries(['#score','#cases','#period','#only-disagree','#paired'].map(s=>[s,target()]));
  const buttons=[5,7].map(end=>({dataset:{end:String(end)},attrs:{},listeners:{},
   setAttribute(k,v){this.attrs[k]=v},
   addEventListener(k,fn){this.listeners[k]=fn}
@@ -37,7 +37,7 @@ test('deployed inline script stays in parity with the tested render module',asyn
  const scripts=[...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
  assert.equal(scripts.length,1,'expected exactly one deployed inline module');
  const fixture=()=>{
-  const nodes=Object.fromEntries(['#score','#cases','#period'].map(s=>[s,target()]));
+  const nodes=Object.fromEntries(['#score','#cases','#period','#only-disagree','#paired'].map(s=>[s,target()]));
   const scroll={...target(),scrollWidth:510,clientWidth:300,scrollLeft:0,listeners:{},
    addEventListener(k,fn){this.listeners[k]=fn}};
   nodes['.scroll']=scroll;
@@ -47,8 +47,8 @@ test('deployed inline script stays in parity with the tested render module',asyn
   }));
   const document={querySelector:s=>nodes[s],querySelectorAll:s=>s==='button[data-end]'?buttons:[]};
   const snapshot=()=>({cards:nodes['#score'].innerHTML,rows:nodes['#cases'].innerHTML,
-   period:nodes['#period'].textContent,pressed:buttons.map(b=>b.attrs['aria-pressed'])});
-  return {document,buttons,scroll,snapshot};
+   period:nodes['#period'].textContent,paired:nodes['#paired'].textContent,pressed:buttons.map(b=>b.attrs['aria-pressed'])});
+  return {document,buttons,scroll,snapshot,filter:nodes['#only-disagree']};
  };
  const modular=fixture(),deployed=fixture();
  globalThis.document=modular.document;
@@ -63,6 +63,11 @@ test('deployed inline script stays in parity with the tested render module',asyn
   assert.equal((actual.rows.match(/<tr>/g)||[]).length,11-end);
   assert.equal(actual.pressed[end-1],'true');
   assert.equal(actual.pressed.filter(v=>v==='true').length,1);
+  for(const f of [modular,deployed]){f.filter.checked=true;f.filter.listeners.change();}
+  assert.deepEqual(deployed.snapshot(),modular.snapshot(),'filtered cutoff '+end);
+  assert.equal(deployed.snapshot().cards,actual.cards,'filter cannot alter scores');
+  for(const f of [modular,deployed]){f.filter.checked=false;f.filter.listeners.change();}
+  assert.deepEqual(deployed.snapshot(),actual,'unfilter restores evidence');
  }
  // The deployed page adds keyboard scrolling; its behavior is tested directly.
  const scroll=deployed.scroll;
@@ -82,3 +87,22 @@ test('deployed inline script stays in parity with the tested render module',asyn
  assert.equal(scroll.scrollLeft,210,'clamp to maximum extent');
  assert.equal(key('ArrowRight'),0,'allow native behavior at right edge');
 });
+
+ test('paired disagreement is independently enumerated; filter persists across cutoffs', async()=>{
+ const nodes=Object.fromEntries(['#score','#cases','#period','#only-disagree','#paired'].map(s=>[s,target()]));
+ const buttons=[5,7].map(end=>({dataset:{end:String(end)},attrs:{},listeners:{},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this.listeners[k]=fn}}));
+ globalThis.document={querySelector:s=>nodes[s],querySelectorAll:s=>buttons};
+ try{await import('./ui.mjs?paired-test');
+ const rows=()=>[...nodes['#cases'].innerHTML.matchAll(/<th scope="row">([^<]+)/g)].map(m=>m[1]);
+ const filter=nodes['#only-disagree'];
+ assert.deepEqual(rows(),['Jul','Aug','Sep','Oct','Nov','Dec']);
+ assert.match(nodes['#paired'].textContent,/3 months: timely alone correct 1; baseline alone correct 2/);
+ const juneCards=nodes['#score'].innerHTML;filter.checked=true;filter.listeners.change();
+ assert.deepEqual(rows(),['Jul','Aug','Dec']);assert.equal(nodes['#score'].innerHTML,juneCards);
+ buttons[1].listeners.click();assert.deepEqual(rows(),['Dec']);
+ assert.match(nodes['#paired'].textContent,/1 month: timely alone correct 0; baseline alone correct 1/);
+ assert.match(nodes['#score'].innerHTML,/1 \/ 4/);
+ filter.checked=false;filter.listeners.change();assert.deepEqual(rows(),['Sep','Oct','Nov','Dec']);
+ buttons[0].listeners.click();assert.deepEqual(rows(),['Jul','Aug','Sep','Oct','Nov','Dec']);
+ }finally{delete globalThis.document;}
+ });

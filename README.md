@@ -19,6 +19,10 @@ all rules on the same held-out months.
 | Jan–Jun | Jul–Dec | 2/6 | 3/6 | 6/6 |
 | Jan–Aug | Sep–Dec | 1/4 | 2/4 | 4/4 |
 
+The disagreement filter shows months where the fixed timely rule and majority
+baseline differ. The paired tally identifies which one alone was correct on
+those months; the headline card denominators stay fixed to all held-out months.
+
 This example illustrates a failure mode, not an estimated real-world effect.
 Labels and signals were hand-authored and no returns, confidence intervals,
 market datasets, paid services, or investment recommendations are represented.
