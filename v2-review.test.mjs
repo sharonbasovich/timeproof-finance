@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {SAMPLE,audit} from './engine.mjs';
+import {flip,edited,moved} from './whatif.mjs';
+const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+const source=readFileSync(new URL('./show.js',import.meta.url),'utf8');
+test('August explanation matches every legal cutoff',()=>{assert.match(html,/August is a held-out month when training ends in February through July\./);const held=[];for(let end=1;end<=10;end++)if(audit(SAMPLE,end).pairs.some(r=>r.month==='Aug'))held.push(end);assert.deepEqual(held,[1,2,3,4,5,6]);});
+test('pre-font click survives first render in both motion settings',async()=>{const state=source.slice(source.indexOf('const $ ='),source.indexOf('// ---------- flat version'));const launch=source.slice(source.indexOf('const painted ='));for(const reduced of [false,true]){let loaded;const pending=new Promise(resolve=>{loaded=resolve});const el=()=>({textContent:'',dataset:{},hidden:false,handlers:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){},replaceChildren(){},addEventListener(k,f){this.handlers[k]=f;}});const nodes={};const document={querySelector:s=>nodes[s]??=el(),querySelectorAll:()=>[],createElement:el,fonts:{load:()=>pending}};const context={SAMPLE,audit,flip,edited,moved,document,matchMedia:()=>({matches:reduced}),addEventListener(){},requestAnimationFrame:f=>f(),setTimeout(){}};runInNewContext(state+'\nfunction flatView(){globalThis.firstPaint=isCut;return {cut(){}}}function threeView(){return {cut(){}}}\n'+launch+'\nglobalThis.readState=()=>isCut;',context);assert.equal(context.readState(),reduced);nodes['#cut'].handlers.click();assert.equal(context.readState(),!reduced);loaded();for(let i=0;i<12;i++)await Promise.resolve();assert.equal(context.firstPaint,!reduced);assert.equal(context.readState(),!reduced);}});
+test('V2 short-phone headline and camera-fit source remain compact',()=>{assert.match(html,/@media\(max-width:52rem\) and \(max-height:44rem\)\{h1\{font-size:1\.4rem;top:3\.2rem;max-width:none\}\}/);assert.match(source,/const w = tall \? 2\.5 : 3\.45/);assert.match(source,/clamp\(0\.462 \/ a, 0\.7, 1\.3\) \* clamp\(780 \/ h, 1, 1\.45\)/);});

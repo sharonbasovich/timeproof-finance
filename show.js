@@ -17,7 +17,7 @@ const MONTHS = 'January February March April May June July August September Octo
 const names = list => { const n = list.map(i => MONTHS[i]); return n.length > 2 ? n.length + ' months' : n.join(' and '); };
 
 // ---------- state shared by the 3D scene and the flat fallback ----------
-let rows = SAMPLE, end = 5, data = audit(rows, end), isCut = false, auto = !still.matches, view = null, chips = [];
+let rows = SAMPLE, end = 5, data = audit(rows, end), isCut = still.matches, auto = !still.matches, view = null, chips = [];
 
 function say(text) { said.textContent = text; said.classList.remove('new'); void said.offsetWidth; said.classList.add('new'); }
 function announce() {
@@ -73,6 +73,7 @@ document.querySelectorAll('button[data-end]').forEach(b => b.addEventListener('c
 }));
 // the strip of months works like a slider too
 $('.strip').addEventListener('pointermove', e => { if (!e.buttons) return; const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.strip button'); if (b && Number(b.dataset.end) !== end) b.click(); });
+setCut(isCut, false);
 label();
 
 // ---------- flat version, same numbers: shown while a slow machine loads the 3D, and for good without WebGL ----------
@@ -473,7 +474,7 @@ function threeView() {
 
 const painted = () => new Promise(done => { requestAnimationFrame(() => requestAnimationFrame(done)); setTimeout(done, 120); });
 document.fonts.load('800 40px Archivo').catch(() => {}).then(() => {
-  isCut = still.matches; setCut(isCut, false); view = flatView();
+  view = flatView();
   return painted();
 }).then(() => {
   try { view = threeView(); } catch {
