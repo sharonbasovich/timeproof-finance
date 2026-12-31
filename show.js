@@ -1,7 +1,7 @@
 // The first screen: a tower of gold bars, one per test month, held up by light
 // leaking back from the future. Every bar, arrow and score comes from audit().
 // Tap a month beyond the wall to change how it ended: a leaking model changes its
-// answer to match, and an honest one can't notice.
+// answer to match, and the honest model can't notice.
 import { SAMPLE, audit } from './engine.mjs';
 import { flip, edited, moved } from './whatif.mjs';
 import * as T from './vendor/three.bundle.min.js';
@@ -23,10 +23,10 @@ function say(text) { said.textContent = text; said.classList.remove('new'); void
 function announce() {
   const { tally: t, n, vote } = data;
   say(isCut
-    ? `Leak cut. The honest rule scores ${t.timely} of ${n}. Always guessing ${UP(vote)} scores ${t.baseline} of ${n}.`
-    : `Leak open. Copying the future scores ${t.leaked} of ${n}.`);
+    ? `Leak cut. The honest model scores ${t.timely} of ${n}. “Always guess ${UP(vote)}” scores ${t.baseline} of ${n}.`
+    : `Leak open. The leaking model scores ${t.leaked} of ${n}.`);
 }
-// Change how some months ended, then report what each rule did about it.
+// Change how some months ended, then report what each model did about it.
 function change(list) {
   auto = false;
   const before = data; rows = flip(rows, list); data = audit(rows, end);
@@ -34,8 +34,8 @@ function change(list) {
   const shown = list.filter(i => i > end), rule = isCut ? 'timely' : 'leaked', turned = moved(before, data, rule);
   view?.change(shown); label();
   if (!shown.length) return;
-  const who = isCut ? 'The honest rule' : 'The leaking model', all = turned.length === shown.length;
-  const did = !turned.length ? `${who} kept every answer.` : all && turned.length === 1 ? `${who} flipped with it.` : all ? `${who} copied all ${turned.length}.` : `${who} changed ${turned.length} answers.`;
+  const who = isCut ? 'The honest model' : 'The leaking model', all = turned.length === shown.length;
+  const did = !turned.length ? `${who} kept every guess.` : all && turned.length === 1 ? `${who} flipped with it.` : all ? `${who} copied all ${turned.length}.` : `${who} changed ${turned.length} guesses.`;
   say(`You flipped ${names(shown)}. ${did} ${before.tally[rule] === data.tally[rule] ? 'Still' : 'Now'} ${data.tally[rule]} of ${data.n}.`);
 }
 // Words and buttons that follow the data: the cutoff, the undo, one button a month for keyboards and the flat view.
@@ -66,7 +66,7 @@ $('#shuffle').addEventListener('click', () => {
   if (pick.length < 2) pick = all.slice(0, 2);
   change(pick);
 });
-$('#undo').addEventListener('click', () => { const mine = edited(rows, SAMPLE); change(mine); say(`Back to the sample data. ${isCut ? 'The honest rule' : 'The leaking model'} scores ${data.tally[isCut ? 'timely' : 'leaked']} of ${data.n}.`); });
+$('#undo').addEventListener('click', () => { const mine = edited(rows, SAMPLE); change(mine); say(`Back to the sample data. ${isCut ? 'The honest model' : 'The leaking model'} scores ${data.tally[isCut ? 'timely' : 'leaked']} of ${data.n}.`); });
 for (const type of ['pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(type, () => { auto = false; }, { passive: true });
 document.querySelectorAll('button[data-end]').forEach(b => b.addEventListener('click', () => {
   auto = false; end = Number(b.dataset.end); data = audit(rows, end); view?.load(); label(); announce();
@@ -81,7 +81,7 @@ function flatView() {
     const kept = r => !isCut || r.timely === r.outcome;
     const score = isCut ? data.tally.timely : data.tally.leaked;
     flat.style.setProperty('--n', data.n); flat.style.setProperty('--base', data.tally.baseline);
-    flat.innerHTML = `<div class="flat-score">${score}/${data.n}</div><div class="flat-tower">` +
+    flat.innerHTML = `<div class="flat-score">${score}/${data.n}</div><div class="flat-tower"><div class="flat-tag">the model's guesses</div>` +
       data.pairs.map(r => `<div class="bar${kept(r) ? '' : ' gone'}">${r.month} ${(isCut ? r.timely : r.leaked) ? '▲' : '▼'}</div>`).reverse().join('') +
       `<div class="flat-line">${data.tally.baseline}/${data.n} always guess ${UP(data.vote)}</div></div>`;
   };
@@ -195,6 +195,13 @@ function threeView() {
   const line = new T.Mesh(new T.BoxGeometry(1, 0.04, 0.04), new T.MeshBasicMaterial({ transparent: true })); scene.add(line);
   const lineSign = new T.Mesh(plain, new T.MeshBasicMaterial({ transparent: true, depthWrite: false })); scene.add(lineSign);
 
+  // --- which blocks are guesses, and which are what really happened ---
+  const words = (text, w, color) => {
+    const m = new T.Mesh(plain, new T.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, color, map: paint(w, 120 * text.length, (c, _, h) => { c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = FONT(700, 92); text.forEach((s, i) => { c.save(); c.translate(w / 2, 120 * (i + 0.5)); const k = Math.min(1, (w - 16) / c.measureText(s).width); c.scale(k, k); c.fillText(s, 0, 4); c.restore(); }); }) }));
+    m.renderOrder = 5; scene.add(m); return m;
+  };
+  const guessTag = words(["the model's guesses"], 1100, '#ffc04a'), truthTag = words(['what really', 'happened'], 640, ICE);
+
   // --- sparks and dust ---
   const N = 420, dots = new T.BufferGeometry(), vel = new Float32Array(N * 3), pos = new Float32Array(N * 3), born = new Float32Array(N).fill(-99), tint = new Float32Array(N * 3);
   dots.setAttribute('position', new T.BufferAttribute(pos, 3)); dots.setAttribute('vel', new T.BufferAttribute(vel, 3)); dots.setAttribute('born', new T.BufferAttribute(born, 1)); dots.setAttribute('tint', new T.BufferAttribute(tint, 3));
@@ -227,7 +234,7 @@ function threeView() {
   const stand = make => { const p = pair(make); built.push(...p); return p; };
   const sign = (tex, w, h, color = '#fff') => { const m = new T.Mesh(plain, new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, color })); m.scale.set(w, h, 1); return m; };
 
-  // which bars the honest rule keeps, and where the rest go
+  // which bars the honest model keeps, and where the rest go
   function arrange() {
     let gap = 0, fake = 0;
     bars.forEach((b, k) => { const r = b.r = data.pairs[k]; b.hit = r.timely === r.outcome; b.drop = b.hit ? gap : 0; b.spot = b.hit ? -1 : fake; b.wait = b.hit ? 0.15 : fake * 0.055 + (fake === 3 ? 0.04 : 0); if (!b.hit) { gap++; fake++; } });
@@ -278,6 +285,8 @@ function threeView() {
     arrange(); drawGuess(); const by = lineY = top(data.tally.baseline);
     if (tall) { line.scale.x = 4; line.position.set(0, by, 1.1); lineSign.scale.set(3.9, 0.457, 1); lineSign.position.set(0, by + 0.27, 1.12); }
     else { line.scale.x = 7.3; line.position.set(-1.9, by, 0.98); lineSign.scale.set(3.75, 0.44, 1); lineSign.position.set(-3.68, by + 0.24, 0.98); }
+    const tag = tall ? 2.7 : 3, far = pillars.at(-1), at = far.a.position, many = data.n > 6, tw = tall ? (many ? 2.1 : 1.3) : 2.5; guessTag.scale.set(tag, tag * 120 / 1100, 1); truthTag.scale.set(tw, tw * 240 / 640, 1);
+    if (tall && many) truthTag.position.set(at.x - 0.9, far.high + 0.75, at.z); else if (tall) truthTag.position.set(2.2, 6.55, 1.9); else if (data.n > 4) truthTag.position.set(Math.max(at.x - 2.3, 7.4), far.high - 0.3, at.z + 0.4); else truthTag.position.set(Math.max(at.x - 0.3, 4.7), far.high + 0.72, at.z + 0.4);
     const dt = dateTex[end] ||= paint(1024, 200, c => { c.fillStyle = '#fff'; c.font = FONT(800, 130); c.textAlign = 'right'; c.fillText('28 FEB,31 MARCH,30 APRIL,31 MAY,30 JUNE,31 JULY,31 AUGUST,30 SEPT,31 OCT,30 NOV'.split(',')[end - 1], 1010, 150); });
     dateSign.material.map = dt; dateSign.material.needsUpdate = true;
   }
@@ -327,12 +336,15 @@ function threeView() {
   }
 
   // the score sits beside the tower, clear of the guess line and of whatever landed on the left
-  let scoreY = 1.22, room = 0;
+  let scoreY = 1.22, room = 0, tagY = top(6);
+  // the guesses label rides on top of whatever is still standing, above the line's own words when they're there too
+  const wantTag = () => { const n = isCut && tc > 0 ? data.tally.timely : data.n; return top(n) + (!tall && n === data.tally.baseline && n > 5 ? 0.62 : tall ? 0.24 : 0.32); };
   const wantScore = () => { const by = top(data.tally.baseline), left = isCut && tc > 0 ? bars.filter(b => b.spot >= 0 && restSpots()[b.spot % 10][0] < -3).length : 0, y = (left ? 1.78 + 0.82 * (left - 1) : roomy() ? 1.36 : 1.22); return by > y + 0.8 ? y : Math.max(y, by + 1.42); };
-  const wantRoom = () => tall ? Math.max(0, top(data.n) - 6.4) : Math.max(0, top(data.n) - 5.6);
+  const wantRoom = () => tall ? Math.max(0, top(data.n) - top(6)) : Math.max(0, top(data.n) - 5.6);
   function step(dt) {
     clock += dt; tb += dt;
     scoreY += (wantScore() - scoreY) * (1 - Math.exp(-dt * 9)); room += (wantRoom() - room) * (1 - Math.exp(-dt * 5)); lineY += (top(data.tally.baseline) - lineY) * (1 - Math.exp(-dt * 9));
+    tagY += (wantTag() - tagY) * (1 - Math.exp(-dt * 7));
     for (const b of bars) { b.t += dt; if (b.mv < 1) b.mv += dt / 0.55; }
     for (const p of pillars) { const was = p.t; p.t += dt; if (isCut && was < 0.3 && p.t >= 0.3 && !still.matches) burst(hole.x + 0.35, hole.y, hole.z, 22, new T.Color('#ff9a4a'), 2.2, 0.5); }
     if (auto && !isCut && clock > autoAt) { setCut(true, false); auto = false; }
@@ -371,25 +383,26 @@ function threeView() {
     bars.forEach(poseBar);
     let hits = 0; for (const b of bars) if (tb > landAt(b.i) && !(!b.hit && tc > b.wait + 0.02)) hits++;
     // The caption only names a settled score, never a number the counter is passing through.
-    drawScore(hits, tc > 0 ? (isCut && hits === data.tally.timely ? 'without the leak' : '') : tb > full() && !isCut ? 'with the leak' : '');
+    drawScore(hits, tc > 0 ? (isCut && hits === data.tally.timely ? 'honest model' : '') : tb > full() && !isCut ? 'leaking model' : '');
     const pop = Math.exp(-Math.max(0, tb - landAt(Math.max(0, Math.min(data.n, hits) - 1))) * 9) * (tc === 0 ? 0.05 : 0), k = smooth(0.05, 0.4, tc);
     const stacked = bars.length ? Math.max(...bars.filter(b => b.a.visible && (b.hit || tc <= b.wait)).map(b => b.a.position.y + H / 2), top(0)) : top(0);
     for (const s of scoreParts) {
       const dim = s === scoreParts[1] ? 0.45 : 1;
-      const w = tall ? 3.0 : 3.45; s.scale.set(w * (1 + pop), w * 0.45 * (1 + pop), 1);
-      if (tall) s.position.set(-0.1, (stacked + 2 < top(data.tally.baseline) ? stacked : Math.max(stacked, top(data.tally.baseline) + 0.55 * k)) + 1.12, 0); else s.position.set(-3.6, scoreY, -0.5);
+      const w = tall ? 2.5 : 3.45; s.scale.set(w * (1 + pop), w * 0.45 * (1 + pop), 1);
+      if (tall) s.position.set(-0.1, (stacked + 2 < top(data.tally.baseline) ? stacked : Math.max(stacked, top(data.tally.baseline) + 0.55 * k)) + 1.23, 0); else s.position.set(-3.6, scoreY, -0.5);
       s.rotation.y = tall ? cam.rotation.y : 0.16;
       for (const m of s.children) { m.material.color.set('#ffc04a').lerp(new T.Color('#f4f6fa'), k).multiplyScalar(m.userData.front ? mix(1.5, 1.05, k) * dim : 0.2 * dim); }
     }
     line.material.color.set('#ffffff').multiplyScalar(mix(0.5, 0.98, k)); line.material.opacity = mix(0.5, 1, k) * smooth(0.2, 1.4, tb); lineSign.material.opacity = mix(tall ? 0 : 0.55, tall && data.tally.timely > data.tally.baseline ? 0 : 1, k) * smooth(0.2, 1.4, tb);
+    guessTag.position.set(0, tagY, 0.5); guessTag.material.opacity = smooth(full() - 0.1, full() + 0.4, tb) * (1 - Math.min(0.85, Math.abs(wantTag() - tagY))); truthTag.material.opacity = tall ? open : mix(0.75, 1, open);
     dotMat.uniforms.uT.value = clock; dustMat.uniforms.uT.value = clock;
     look.x += (want.x - look.x) * 0.06; look.y += (want.y - look.y) * 0.06;
     const inn = still.matches ? 0 : 1.6 * Math.exp(-clock * 1.1), sw = still.matches ? 0 : Math.sin(clock * 0.35) * 0.22;
     const back = tall ? 0 : smooth(0, 1.1, tc);
     cam.position.set(eye.x + look.x * 1.3 + sw, eye.y - look.y * 0.6 + inn * 0.3 + back * 1.0, eye.z + inn + back * 1.5);
-    if (room > 0.001) { cam.position.sub(aim).multiplyScalar(1 + room * 0.15).add(aim); }
+    if (room > 0.001) { cam.position.sub(aim).multiplyScalar(1 + room * (tall ? 0.19 : 0.15)).add(aim); }
     cam.position.x += Math.sin(clock * 91) * shake * 0.05; cam.position.y += Math.cos(clock * 77) * shake * 0.07;
-    seeAt.copy(aim); seeAt.y += room * 0.36 - back * 0.32; seeAt.x += room * 0.25; cam.lookAt(seeAt); composer.render();
+    seeAt.copy(aim); seeAt.y += room * (tall ? 0.62 : 0.36) - back * 0.32; seeAt.x += room * 0.25; cam.lookAt(seeAt); composer.render();
   }
 
   const seeAt = new T.Vector3(), look = { x: 0, y: 0 }, want = { x: 0, y: 0 };
@@ -416,7 +429,7 @@ function threeView() {
   function size() {
     const w = stage.clientWidth, h = stage.clientHeight, a = w / h, was = tall; tall = a < 0.95;
     cam.aspect = a; cam.fov = 32;
-    if (tall) { eye.set(-4.6, 6.0, 21.6); aim.set(0.72, 3.3, 0); hole.set(2.4, 3.5, 0.2); const fit = clamp(0.462 / a, 0.7, 1.3); eye.sub(aim).multiplyScalar(fit).add(aim); }
+    if (tall) { eye.set(-4.6, 6.0, 21.6); aim.set(0.72, 3.3, 0); hole.set(2.4, 3.5, 0.2); const fit = clamp(0.462 / a, 0.7, 1.3) * clamp(780 / h, 1, 1.45); eye.sub(aim).multiplyScalar(fit).add(aim); }
     else { eye.set(-1.7, 4.7, 13.4); aim.set(0.75, 2.62, 0); hole.set(3.05, 3.35, 0.2); const fit = clamp(1.6 / a, 1, 1.6); eye.sub(aim).multiplyScalar(fit).add(aim); }
     wall.position.set(hole.x, 0, 0); wall.scale.y = tall ? 0.8 : 1; ahead.position.set(hole.x + 3.2, 3.2, 4.2); leakLight.position.set(hole.x - 0.5, hole.y, 2);
     cam.updateProjectionMatrix(); gl.setPixelRatio(dpr); gl.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h);
@@ -425,7 +438,7 @@ function threeView() {
   }
 
   // ---------- run ----------
-  const settle = () => { for (const b of bars) { b.t = 99; b.mv = 9; } for (const p of pillars) p.t = 99; lineY = top(data.tally.baseline); room = wantRoom(); tb = 99; tc = isCut ? TC : 0; shut = isCut ? 1 : 0; wasShut = isCut; shake = 0; scoreY = wantScore(); draw(); };
+  const settle = () => { for (const b of bars) { b.t = 99; b.mv = 9; } for (const p of pillars) p.t = 99; lineY = top(data.tally.baseline); room = wantRoom(); tb = 99; tc = isCut ? TC : 0; shut = isCut ? 1 : 0; wasShut = isCut; shake = 0; scoreY = wantScore(); tagY = wantTag(); draw(); };
   let last = 0, slow = 0, seen = true, dead = false;
   dpr = Math.min(devicePixelRatio || 1, 2);
     size();

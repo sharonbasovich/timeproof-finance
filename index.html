@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07080c"><title>Timeproof · Catch the model that copied the future</title>
-<meta name="description" content="A made-up finance model scores 6 out of 6 by copying the future. Cut the leak and it drops to 2.">
+<meta name="description" content="A made-up finance model scores 6 out of 6 by copying the future. Cut the leak and the honest model only gets 2.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2307080c'/%3E%3Cpath d='M7 25l2-7h14l2 7zM9 16l2-7h10l2 7z' fill='%23ffb52e'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:Archivo;src:url(vendor/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
@@ -37,13 +37,14 @@ body .is-live #flat{display:none}.stage:not(.is-flat) #flat{animation:wait .3s .
 .flat-score{justify-self:end;font-size:clamp(4rem,12vw,11rem);line-height:.8;font-weight:900;font-stretch:125%;color:#ffc04a}.is-cut .flat-score{color:#fff}
 .flat-tower{position:relative;width:min(20rem,46vw);height:min(27rem,calc(var(--n)*8.5vh));display:flex;flex-direction:column;justify-content:flex-end}
 .bar{height:calc(100%/var(--n));display:grid;place-items:center;clip-path:polygon(3% 4%,97% 4%,100% 100%,0 100%);background:linear-gradient(#ffe39a,#f0a51e 30%,#a8650a);color:#2b1700;font-weight:850;font-stretch:125%;font-size:1.3rem;transition:height .35s cubic-bezier(.5,0,1,1),opacity .25s,transform .35s}.bar.gone{height:0;opacity:0;transform:translateX(-40%) rotate(-20deg)}
+.flat-tag{flex:none;height:1.7em;margin-top:-1.7em;text-align:center;font-weight:700;color:#ffc04a}.is-flat #months::before{content:"what really happened";font-weight:700;color:#8fdcff}
 .flat-line{position:absolute;left:-12%;right:-12%;bottom:calc(100%/var(--n)*var(--base));border-bottom:2px solid #fff;font-weight:650;color:#fff;text-shadow:0 1px 6px #000}
 
 .more{width:min(58rem,100% - 2.5rem);margin:0 auto;padding:clamp(3.5rem,9vw,7rem) 0}
 .more section+section{margin-top:clamp(3.5rem,8vw,6rem)}
 h2{margin:0 0 .8rem;font-size:clamp(1.7rem,3.6vw,2.6rem);line-height:1.1;font-weight:750;font-stretch:112%;letter-spacing:-.02em}
 .more p{max-width:42rem;margin:.7rem 0;color:#c6cdd9}.more .muted{color:#98a1b0;font-size:.95rem}.more strong{color:#fff}
-.cards{margin:2rem 0 1.2rem}.card{display:grid;grid-template-columns:9rem 9rem 1fr;align-items:baseline;gap:.2rem 1rem;padding:.7rem 0;border-top:1px solid #232833;color:#c6cdd9}
+.cards{margin:2rem 0 1.2rem}.card{display:grid;grid-template-columns:9rem 11rem 1fr;align-items:baseline;gap:.2rem 1rem;padding:.7rem 0;border-top:1px solid #232833;color:#c6cdd9}
 .card .number{order:-1;font-size:2.6rem;line-height:1;font-weight:850;font-stretch:120%;color:#fff;font-variant-numeric:tabular-nums}.card.flag .number{color:#ffb52e}.badge{font-weight:700;color:#fff}
 .example{margin:1rem 0}.folds details{border-top:1px solid #232833;padding:1.1rem 0}
 summary{cursor:pointer;font-weight:700;font-size:1.15rem}
@@ -59,10 +60,11 @@ summary{cursor:pointer;font-weight:700;font-size:1.15rem}
  .is-flat #months,.stage:not(.is-flat) #months:focus-within{top:auto;bottom:14rem;left:1.25rem;right:1.25rem;grid-template-columns:repeat(auto-fit,minmax(5rem,1fr))}.stage:not(.is-flat) #months:focus-within{max-height:calc(100% - 16rem)}
  #flat{gap:1rem;padding:0 1.25rem 20rem;grid-template-columns:auto 1fr}.card{grid-template-columns:7rem 1fr}.card div:last-child{grid-column:2}
 }
+@media(max-width:52rem) and (max-height:44rem){h1{font-size:1.4rem;top:3.2rem;max-width:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body><main>
 <div class="stage" id="stage">
-<canvas id="scene" role="img" aria-label="A tower of gold bars, one for each test month, fed by light coming back from the future through a wall of time. Cutting the light makes the copied bars fall."></canvas>
+<canvas id="scene" role="img" aria-label="A tower of gold bars, one for each test month, fed by light coming back from the future through a wall of time. The gold bars are the model's guesses. The blue months are what really happened. Cutting the light makes the copied bars fall."></canvas>
 <div id="flat" hidden></div>
 <h1>Catch the model that copied the future.</h1>
 <p id="said" role="status"></p>
@@ -74,18 +76,18 @@ summary{cursor:pointer;font-weight:700;font-size:1.15rem}
 <p class="quiet">Made-up data. Not investment advice.</p>
 </div>
 <div class="more" id="how">
-<section aria-labelledby="headline"><h2 id="headline">Perfect on paper. Invalid in practice.</h2><p>Each comparison uses the same test months and labels. The timely rule uses a start-of-month score; the invalid rule copies an outcome unavailable at the start.</p>
+<section aria-labelledby="headline"><h2 id="headline">Perfect on paper. Invalid in practice.</h2><p>Each comparison uses the same test months and labels. The honest model uses a start-of-month score; the leaking model copies an outcome unavailable at the start.</p>
 <p id="edited" hidden></p>
 <div id="score" class="cards" aria-live="polite" aria-atomic="true">Calculating sample results…</div>
 <p id="period" class="muted"></p>
 <p class="muted">Before trusting a backtest, check that each input was available at decision time and compare methods on identical held-out months.</p></section>
-<section aria-labelledby="evidence"><h2 id="evidence">Trace the leak</h2><p>For each held-out month, the timely rule uses an example score available at the start. The leaking rule uses the actual end-of-month outcome as its input. That column is a diagnostic, not a forecast.</p>
-<label class="only"><input id="only-disagree" type="checkbox"> Trace only timely-versus-baseline disagreements</label><p id="paired" class="muted" aria-live="polite"></p>
+<section aria-labelledby="evidence"><h2 id="evidence">Trace the leak</h2><p>For each held-out month, the honest model uses an example score available at the start. The leaking model uses what really happened by the end of the month as its input. That column is a diagnostic, not a forecast.</p>
+<label class="only"><input id="only-disagree" type="checkbox"><span>Show only months where “Honest model” and “<span class="guess-name">Always guess Down</span>” disagree</span></label><p id="paired" class="muted" aria-live="polite"></p>
 <p id="scroll-tip" class="muted scroll-tip">Scroll the table sideways for all columns. With the table focused, use the Left and Right arrow keys.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Held-out months table" aria-describedby="scroll-tip"><table><caption>Held-out months · outcome labels are synthetic</caption><thead><tr><th scope="col">Month</th><th scope="col">Start score</th><th scope="col">Actual outcome</th><th scope="col">Timely rule</th><th scope="col">Baseline</th><th scope="col">Leaking rule</th></tr></thead><tbody id="cases"></tbody></table></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Held-out months table" aria-describedby="scroll-tip"><table><caption>Held-out months · outcome labels are synthetic</caption><thead><tr><th scope="col">Month</th><th scope="col">Start score</th><th scope="col">What really happened</th><th scope="col">Honest model</th><th scope="col" class="guess-name">Always guess Down</th><th scope="col">Leaking model</th></tr></thead><tbody id="cases"></tbody></table></div>
 </section>
-<section class="folds"><details><summary>One month, step by step</summary><div class="example" aria-labelledby="example-title"><p id="example-title"><strong>Synthetic August example, June cutoff</strong></p><p><strong>At the start:</strong> +2 score → timely prediction Up.</p><p><strong>At the end:</strong> actual Down → the invalid rule copies that future Down.</p><p class="muted">August is a held-out month only when training through June.</p></div></details>
-<details><summary>Method, baseline and limits</summary><p>Classification, not investment advice: the target is an invented binary month label. Baseline always uses the training-period majority (ties resolve to Down). The timely rule, fixed before evaluation, predicts Up for a positive start score. The leaking rule intentionally copies the ending label to expose the worst case. Accuracy is hits divided by held-out months. Data were hand-authored to illustrate leakage, not sampled from markets. No returns, strategy, or real-world effectiveness are claimed. Small samples cannot establish an edge.</p><p>Changing the cutoff changes the test months and re-estimates only the baseline. The timely rule stays fixed. Scores on different test months do not prove a model improved or worsened through training.</p><p>Changing how a month ended edits the made-up labels on this page only. It is a what-if, not new evidence.</p></details></section>
+<section class="folds"><details><summary>One month, step by step</summary><div class="example" aria-labelledby="example-title"><p id="example-title"><strong>Synthetic August example, June cutoff</strong></p><p><strong>At the start:</strong> +2 score → the honest model guesses Up.</p><p><strong>At the end:</strong> really Down → the leaking model copies that future Down.</p><p class="muted">August is a held-out month only when training through June.</p></div></details>
+<details><summary>Method and limits</summary><p>Classification, not investment advice: the target is an invented binary month label. “Always guess Down” is the baseline: it repeats the training-period majority, so at some cutoffs it's “Always guess Up” (ties resolve to Down). The honest model, fixed before evaluation, predicts Up for a positive start score. The leaking model intentionally copies the ending label to expose the worst case. Accuracy is hits divided by held-out months. Data were hand-authored to illustrate leakage, not sampled from markets. No returns, strategy, or real-world effectiveness are claimed. Small samples cannot establish an edge.</p><p>Changing the cutoff changes the test months and re-estimates only the always-guess answer. The honest model stays fixed. Scores on different test months do not prove a model improved or worsened through training.</p><p>Changing how a month ended edits the made-up labels on this page only. It is a what-if, not new evidence.</p></details></section>
 </div>
 </main><script type="module">
 const SAMPLE = Object.freeze([
@@ -107,6 +109,8 @@ function audit(rows, trainThrough=5) {
 const score=document.querySelector('#score'), cases=document.querySelector('#cases'), period=document.querySelector('#period');
 const label=n=>n===1?'Up':'Down';
 const opts=[...document.querySelectorAll('button[data-end]')];
+// the always-guess answer can turn from Down to Up with the cutoff, so its name follows it
+const guessNames=[...document.querySelectorAll('.guess-name')];
 const onlyDisagree=document.querySelector('#only-disagree'), paired=document.querySelector('#paired');
 let activeEnd=5, rows=SAMPLE;
 onlyDisagree.addEventListener('change',()=>draw(activeEnd));
@@ -115,12 +119,14 @@ function draw(end) {
  const a=audit(rows,end);
  const disagreements=a.pairs.filter(r=>r.timely!==r.baseline);
  const timelyOnly=disagreements.filter(r=>r.timely===r.outcome).length;
+ const guess='Always guess '+label(a.vote);
  const shown=onlyDisagree.checked?disagreements:a.pairs;
- paired.textContent='Showing '+shown.length+' of '+a.n+' test months. The methods disagree in '+disagreements.length+' month'+(disagreements.length===1?'':'s')+': timely alone correct '+timelyOnly+'; baseline alone correct '+(disagreements.length-timelyOnly)+'. Score cards still use every test month.';
+ paired.textContent='Showing '+shown.length+' of '+a.n+' test months. Honest model and '+guess+' disagree in '+disagreements.length+' month'+(disagreements.length===1?'':'s')+': Honest model alone correct '+timelyOnly+'; '+guess+' alone correct '+(disagreements.length-timelyOnly)+'. Score cards still use every test month.';
  const card=(title,note,count,fl='')=>'<div class="card '+fl+'"><div class="badge">'+title+'</div><div class="number">'+count+' / '+a.n+'</div><div>'+note+'</div></div>';
- score.innerHTML=card('Leak · invalid','Outcome copied from the future',a.tally.leaked,'flag')+card('Timely rule','Only the start score',a.tally.timely)+card('Baseline','Always '+label(a.vote),a.tally.baseline);
+ score.innerHTML=card('Leaking model','Invalid: outcome copied from the future',a.tally.leaked,'flag')+card('Honest model','Only the start score',a.tally.timely)+card(guess,'The baseline: same guess every month',a.tally.baseline);
  period.textContent='Training Jan–'+a.train.at(-1).month+'; testing '+a.pairs[0].month+'–'+a.pairs.at(-1).month+'. All three cards use the same test months.';
  cases.innerHTML=shown.map(r=>'<tr><th scope="row">'+r.month+'</th><td>'+r.signal+'</td><td>'+label(r.outcome)+'</td><td>'+label(r.timely)+(r.timely===r.outcome?' · hit':' · miss')+'</td><td>'+label(r.baseline)+(r.baseline===r.outcome?' · hit':' · miss')+'</td><td>'+label(r.leaked)+' · leaked</td></tr>').join('');
+ guessNames.forEach(e=>{e.textContent=guess;});
  opts.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.end)===end)));
 }
 opts.forEach(b=>b.addEventListener('click',()=>draw(Number(b.dataset.end))));

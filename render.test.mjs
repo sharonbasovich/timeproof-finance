@@ -96,11 +96,11 @@ test('deployed inline script stays in parity with the tested render module',asyn
  const rows=()=>[...nodes['#cases'].innerHTML.matchAll(/<th scope="row">([^<]+)/g)].map(m=>m[1]);
  const filter=nodes['#only-disagree'];
  assert.deepEqual(rows(),['Jul','Aug','Sep','Oct','Nov','Dec']);
- assert.match(nodes['#paired'].textContent,/3 months: timely alone correct 1; baseline alone correct 2/);
+ assert.match(nodes['#paired'].textContent,/3 months: Honest model alone correct 1; Always guess Down alone correct 2/);
  const juneCards=nodes['#score'].innerHTML;filter.checked=true;filter.listeners.change();
  assert.deepEqual(rows(),['Jul','Aug','Dec']);assert.equal(nodes['#score'].innerHTML,juneCards);
  buttons[1].listeners.click();assert.deepEqual(rows(),['Dec']);
- assert.match(nodes['#paired'].textContent,/1 month: timely alone correct 0; baseline alone correct 1/);
+ assert.match(nodes['#paired'].textContent,/1 month: Honest model alone correct 0; Always guess Down alone correct 1/);
  assert.match(nodes['#score'].innerHTML,/1 \/ 4/);
  filter.checked=false;filter.listeners.change();assert.deepEqual(rows(),['Sep','Oct','Nov','Dec']);
  buttons[0].listeners.click();assert.deepEqual(rows(),['Jul','Aug','Sep','Oct','Nov','Dec']);
