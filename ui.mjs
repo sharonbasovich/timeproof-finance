@@ -3,11 +3,11 @@ const score=document.querySelector('#score'), cases=document.querySelector('#cas
 const label=n=>n===1?'Up':'Down';
 const opts=[...document.querySelectorAll('button[data-end]')];
 const onlyDisagree=document.querySelector('#only-disagree'), paired=document.querySelector('#paired');
-let activeEnd=5;
+let activeEnd=5, rows=SAMPLE;
 onlyDisagree.addEventListener('change',()=>draw(activeEnd));
 function draw(end) {
  activeEnd=end;
- const a=audit(SAMPLE,end);
+ const a=audit(rows,end);
  const disagreements=a.pairs.filter(r=>r.timely!==r.baseline);
  const timelyOnly=disagreements.filter(r=>r.timely===r.outcome).length;
  const shown=onlyDisagree.checked?disagreements:a.pairs;
@@ -19,4 +19,6 @@ function draw(end) {
  opts.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.end)===end)));
 }
 opts.forEach(b=>b.addEventListener('click',()=>draw(Number(b.dataset.end))));
+// show.js sends the rows again whenever someone changes how a month ended
+document.addEventListener?.('timeproof:rows',e=>{rows=e.detail;draw(activeEnd);});
 draw(5);

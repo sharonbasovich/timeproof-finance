@@ -1,19 +1,92 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102136"><title>Timeproof · Research integrity lab</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07080c"><title>Timeproof · Catch the model that copied the future</title>
+<meta name="description" content="A made-up finance model scores 6 out of 6 by copying the future. Cut the leak and it drops to 2.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2307080c'/%3E%3Cpath d='M7 25l2-7h14l2 7zM9 16l2-7h10l2 7z' fill='%23ffb52e'/%3E%3C/svg%3E">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f0f3f5;color:#102136;font:1rem/1.5 system-ui,sans-serif}main{width:min(64rem,100% - 2rem);margin:2rem auto}header,.panel{border-radius:1.25rem;padding:clamp(1rem,4vw,2rem)}header{background:#102136;color:white}h1{margin:0;font-size:clamp(2rem,9vw,4.75rem);line-height:1.08;letter-spacing:-.055em}h2{margin:0 0 .4rem;line-height:1.2}p{margin:.5rem 0}.eyebrow{color:#a1eee0;font-weight:750;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem}.panel{background:#fff;margin:1rem 0;border:1px solid #ced8e0}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.75rem;margin:1rem 0}.card{border-radius:.9rem;padding:.9rem;background:#eaf4f2;color:#12382f}.card.flag{background:#fbe9de;color:#73290e}.number{font-size:2.2rem;font-weight:750;line-height:1.2}.badge{font-size:.75rem;font-weight:750;text-transform:uppercase}.choice{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}button{font:inherit;text-align:left;background:#102136;color:#fff;border:0;border-radius:.55rem;padding:.55rem .75rem;cursor:pointer}button[aria-pressed=true]{background:#086052;text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:2px}summary{cursor:pointer;font-weight:700}:focus-visible{outline:3px solid #a04600;outline-offset:3px}.scroll{overflow:auto}.scroll-tip{display:none}@media(max-width:30rem){.scroll-tip{display:block}}table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{text-align:left;padding:.55rem;border-bottom:1px solid #d9e2e7;vertical-align:top}caption{text-align:left;font-weight:700;padding:.5rem 0}.muted{color:#394f62;font-size:.91rem}@media(prefers-reduced-motion:no-preference){button{transition:background-color .16s ease}}
-.example{margin:.7rem 0;border-left:3px solid #086052;border-radius:.25rem;background:#f2f7f6;padding:.5rem .8rem;overflow-wrap:anywhere}.example p{margin:.2rem 0}.example .muted{font-size:.83rem}
+@font-face{font-family:Archivo;src:url(vendor/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+*{box-sizing:border-box}html{background:#07080c;color-scheme:dark;scroll-behavior:smooth}
+body{margin:0;background:#07080c;color:#e9ecf2;font:1rem/1.55 Archivo,system-ui,sans-serif;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.stage{position:relative;height:100vh;height:100svh;min-height:34rem;overflow:hidden;isolation:isolate}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer;opacity:0}
+.is-live #scene{opacity:1}.is-flat #scene{display:none}
+.stage>*:not(#scene):not(#flat){z-index:2}
+h1{position:absolute;left:clamp(1.25rem,3.6vw,4rem);top:clamp(1.25rem,4.4vh,3rem);margin:0;max-width:9.6em;font-size:clamp(2rem,min(3.5vw,6.2vh),4rem);line-height:1.02;font-weight:750;font-stretch:112%;letter-spacing:-.025em;text-wrap:balance;pointer-events:none}
+.top{position:absolute;right:clamp(1.25rem,3.6vw,4rem);top:clamp(1.25rem,4.4vh,3rem);display:flex;gap:1.6rem;font-weight:600}
+.top b{font-weight:800;font-stretch:118%}.top a{color:#b9c2d0;text-underline-offset:.3em}
+#said{position:absolute;left:clamp(1.25rem,3.6vw,4rem);top:calc(clamp(1.25rem,4.4vh,3rem) + clamp(2rem,min(3.5vw,6.2vh),4rem)*3.06 + .9rem);margin:0;max-width:21em;min-height:1.4em;color:#dfe4ec;font-size:clamp(1rem,min(1.3vw,2.3vh),1.35rem);line-height:1.35;text-shadow:0 0 .6rem #000,0 0 .2rem #000;pointer-events:none}
+#said.new{animation:said .35s both}@keyframes said{from{opacity:0;transform:translateY(.5rem)}}
+.acts{position:absolute;left:50%;bottom:clamp(1.5rem,5vh,3.4rem);transform:translateX(-50%);display:flex;gap:.7rem;white-space:nowrap}
+.acts button{padding:1.05rem 1.5rem;border:0;border-radius:.5rem;font-weight:800;font-stretch:112%;font-size:1.2rem;transition:transform .12s,background-color .15s,box-shadow .2s}.acts button:active{transform:translateY(3px) scale(.98)}
+#cut{min-width:12.5rem;background:#ff7a2e;color:#160700;box-shadow:0 0 0 1px #ffb283 inset,0 .4rem 2.6rem #ff6a1a80}
+#cut:hover{background:#ff9150;box-shadow:0 0 0 1px #ffd0b0 inset,0 .4rem 3.4rem #ff6a1acc}
+.is-cut #cut{background:#bfeaff;color:#04202f;box-shadow:0 0 0 1px #fff inset,0 .4rem 2.6rem #4db4ff66}
+#shuffle{background:#10202ddd;color:#c9efff;box-shadow:0 0 0 1.5px #6fbfe6 inset}#shuffle:hover{background:#1b3a50;box-shadow:0 0 0 1.5px #c9efff inset,0 .4rem 2.4rem #4db4ff55}
+.choice{position:absolute;right:clamp(1.25rem,3.6vw,4rem);bottom:clamp(1.2rem,4.2vh,3rem);text-align:right;color:#dfe4ec;font-weight:600}
+.strip{display:flex;margin-top:.15rem;touch-action:none;user-select:none}.strip>*{flex:none;display:grid;place-items:center;width:1.72rem;height:2.75rem;font:700 .92rem/1 Archivo,sans-serif;font-style:normal;color:#aab3c2}
+.strip button{padding:0;background:none;border:0;border-right:2px solid transparent;cursor:ew-resize}.strip>i,.strip>button{border-bottom:4px solid #5b6472}
+.strip button:hover{color:#fff;background:#ffffff14}.strip button[aria-pressed=true]{color:#fff;border-right-color:#dff5ff;box-shadow:.35rem 0 .9rem -.2rem #8fdcff}.strip button[aria-pressed=true]~*{color:#8fdcff;border-bottom-color:#2f86b3}.choice::before{content:"";position:absolute;inset:-1.4rem -2rem -1.2rem;z-index:-1;background:radial-gradient(closest-side,#07080ccc 55%,transparent)}
+.future{position:absolute;right:clamp(1.25rem,3.6vw,4rem);bottom:calc(clamp(1.2rem,4.2vh,3rem) + 5rem);display:flex;align-items:center;gap:.8rem;color:#bfeaff;font-weight:600;text-shadow:0 0 .5rem #000,0 0 .2rem #000}.future p{margin:0}
+#undo{min-height:44px;padding:.4rem 1rem;border:0;border-radius:.4rem;background:#ff9a4a;color:#1d0a00;font-weight:750;text-shadow:none}#undo[hidden]{display:none}
+#months{position:absolute;right:clamp(1.25rem,3.6vw,4rem);top:6rem}.stage:not(.is-flat) #months{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.stage:not(.is-flat) #months:focus-within{display:grid;grid-template-columns:repeat(2,minmax(5rem,1fr));gap:.4rem;width:auto;height:auto;max-height:calc(100% - 8rem);overflow:auto;clip-path:none;padding:.6rem;border-radius:.5rem;background:#07080cee;box-shadow:0 0 0 1px #526f84,0 .5rem 1.5rem #000a}
+.is-flat #months{display:grid;gap:.4rem}#months button{min-height:44px;padding:.3rem 1rem;border:0;border-radius:.4rem;background:#12283a;color:#bfeaff;font-weight:750;text-align:left}#months button.mine{background:#ff9a4a;color:#1d0a00}
+.quiet{position:absolute;left:clamp(1.25rem,3.6vw,4rem);bottom:clamp(1.5rem,5vh,3.4rem);margin:0;padding:.6rem 0;color:#aab3c2;font-size:.95rem;text-shadow:0 0 .5rem #000,0 0 .2rem #000}
+#flat{position:absolute;inset:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:4vw;padding:0 6vw 24vh;background:radial-gradient(60% 50% at 78% 45%,#143850,transparent),radial-gradient(50% 30% at 50% 82%,#3a2508,transparent),#07080c}#flat[hidden]{display:none}
+body .is-live #flat{display:none}.stage:not(.is-flat) #flat{animation:wait .3s .7s both}@keyframes wait{from{opacity:0}}
+.flat-score{justify-self:end;font-size:clamp(4rem,12vw,11rem);line-height:.8;font-weight:900;font-stretch:125%;color:#ffc04a}.is-cut .flat-score{color:#fff}
+.flat-tower{position:relative;width:min(20rem,46vw);height:min(27rem,calc(var(--n)*8.5vh));display:flex;flex-direction:column;justify-content:flex-end}
+.bar{height:calc(100%/var(--n));display:grid;place-items:center;clip-path:polygon(3% 4%,97% 4%,100% 100%,0 100%);background:linear-gradient(#ffe39a,#f0a51e 30%,#a8650a);color:#2b1700;font-weight:850;font-stretch:125%;font-size:1.3rem;transition:height .35s cubic-bezier(.5,0,1,1),opacity .25s,transform .35s}.bar.gone{height:0;opacity:0;transform:translateX(-40%) rotate(-20deg)}
+.flat-line{position:absolute;left:-12%;right:-12%;bottom:calc(100%/var(--n)*var(--base));border-bottom:2px solid #fff;font-weight:650;color:#fff;text-shadow:0 1px 6px #000}
+
+.more{width:min(58rem,100% - 2.5rem);margin:0 auto;padding:clamp(3.5rem,9vw,7rem) 0}
+.more section+section{margin-top:clamp(3.5rem,8vw,6rem)}
+h2{margin:0 0 .8rem;font-size:clamp(1.7rem,3.6vw,2.6rem);line-height:1.1;font-weight:750;font-stretch:112%;letter-spacing:-.02em}
+.more p{max-width:42rem;margin:.7rem 0;color:#c6cdd9}.more .muted{color:#98a1b0;font-size:.95rem}.more strong{color:#fff}
+.cards{margin:2rem 0 1.2rem}.card{display:grid;grid-template-columns:9rem 9rem 1fr;align-items:baseline;gap:.2rem 1rem;padding:.7rem 0;border-top:1px solid #232833;color:#c6cdd9}
+.card .number{order:-1;font-size:2.6rem;line-height:1;font-weight:850;font-stretch:120%;color:#fff;font-variant-numeric:tabular-nums}.card.flag .number{color:#ffb52e}.badge{font-weight:700;color:#fff}
+.example{margin:1rem 0}.folds details{border-top:1px solid #232833;padding:1.1rem 0}
+summary{cursor:pointer;font-weight:700;font-size:1.15rem}
+.only{display:flex;align-items:center;gap:.6rem;min-height:44px;width:fit-content;margin-top:1rem;font-weight:600;cursor:pointer}.only input{width:1.2rem;height:1.2rem;accent-color:#ffb52e;cursor:pointer}
+.scroll{overflow:auto;margin-top:1.2rem}.scroll-tip{display:none}@media(max-width:34rem){.more .scroll-tip{display:block}}table{border-collapse:collapse;width:100%;min-width:40rem;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:.7rem .7rem .7rem 0;border-bottom:1px solid #232833;vertical-align:top}thead th{color:#98a1b0;font-weight:600}caption{text-align:left;color:#98a1b0;padding:.5rem 0}
+@media(max-width:74rem){.choice{bottom:7.4rem}.future{bottom:12.2rem}}
+@media(max-width:52rem),(max-aspect-ratio:95/100){
+ h1{right:1.25rem;font-size:clamp(1.8rem,8.4vw,3.2rem);top:3.6rem}.top{left:1.25rem;top:1.1rem;justify-content:space-between}
+ #said{top:auto;bottom:10.6rem;left:1.25rem;right:1.25rem;max-width:none;min-height:0;padding:.5rem .7rem;border-radius:.5rem;background:#07080cd9;font-size:.92rem;text-align:center}.is-mine #said{right:8rem;text-align:left}#said:empty{display:none}#said:not(:empty)~.future #hint{display:none}
+ .acts{bottom:6.6rem;width:calc(100% - 2.5rem);max-width:28rem}.acts button{flex:1 1 auto;min-width:0;padding:.95rem .3rem;font-size:1rem}.acts #cut{min-width:0}
+ .choice{right:auto;left:50%;transform:translateX(-50%);bottom:1.75rem;text-align:center;white-space:nowrap;font-size:.9rem}.strip>*{height:2.4rem;width:min(1.72rem,calc((100vw - 1.5rem) / 12))}
+ .future{bottom:10.7rem;left:0;right:0;justify-content:center;font-size:.92rem}.is-mine .future{left:auto;right:1.25rem}.quiet{left:0;right:0;bottom:.35rem;padding:0;text-align:center;font-size:.8rem}
+ .is-flat #months,.stage:not(.is-flat) #months:focus-within{top:auto;bottom:14rem;left:1.25rem;right:1.25rem;grid-template-columns:repeat(auto-fit,minmax(5rem,1fr))}.stage:not(.is-flat) #months:focus-within{max-height:calc(100% - 16rem)}
+ #flat{gap:1rem;padding:0 1.25rem 20rem;grid-template-columns:auto 1fr}.card{grid-template-columns:7rem 1fr}.card div:last-child{grid-column:2}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body><main>
-<header><p class="eyebrow">Research integrity lab / 01</p><h1>Timeproof</h1><p>Catch a finance model that knows the answer before the month ends.</p></header>
-<section class="panel" aria-labelledby="headline"><h2 id="headline">Perfect on paper. Invalid in practice.</h2><p>Each comparison uses the same test months and labels. The timely rule uses a start-of-month score; the invalid rule copies an outcome unavailable at the start.</p>
-<div class="example" aria-labelledby="example-title"><p id="example-title"><strong>Synthetic August example · June cutoff</strong></p><p><strong>At the start:</strong> +2 score → timely prediction Up.</p><p><strong>At the end:</strong> actual Down → the invalid rule copies that future Down.</p><p class="muted">August is a held-out month only when training through June.</p></div>
+<div class="stage" id="stage">
+<canvas id="scene" role="img" aria-label="A tower of gold bars, one for each test month, fed by light coming back from the future through a wall of time. Cutting the light makes the copied bars fall."></canvas>
+<div id="flat" hidden></div>
+<h1>Catch the model that copied the future.</h1>
+<p id="said" role="status"></p>
+<div class="top"><b>Timeproof</b><a href="#how">How it works</a></div>
+<div class="acts"><button type="button" id="cut">Cut the leak</button><button type="button" id="shuffle">Shuffle the future</button></div>
+<div id="months" role="group" aria-label="Change how a test month ended"></div>
+<div class="future"><p id="hint">Tap a month to flip it.</p><button type="button" id="undo" hidden>Put it back</button></div>
+<div class="choice" role="group" aria-label="Train the model up to"><span id="trained">Trained to June</span><div class="strip"><i>J</i><button type="button" data-end="1" aria-pressed="false" aria-label="February">F</button><button type="button" data-end="2" aria-pressed="false" aria-label="March">M</button><button type="button" data-end="3" aria-pressed="false" aria-label="April">A</button><button type="button" data-end="4" aria-pressed="false" aria-label="May">M</button><button type="button" data-end="5" aria-pressed="true" aria-label="June">J</button><button type="button" data-end="6" aria-pressed="false" aria-label="July">J</button><button type="button" data-end="7" aria-pressed="false" aria-label="August">A</button><button type="button" data-end="8" aria-pressed="false" aria-label="September">S</button><button type="button" data-end="9" aria-pressed="false" aria-label="October">O</button><button type="button" data-end="10" aria-pressed="false" aria-label="November">N</button><i>D</i></div></div>
+<p class="quiet">Made-up data. Not investment advice.</p>
+</div>
+<div class="more" id="how">
+<section aria-labelledby="headline"><h2 id="headline">Perfect on paper. Invalid in practice.</h2><p>Each comparison uses the same test months and labels. The timely rule uses a start-of-month score; the invalid rule copies an outcome unavailable at the start.</p>
+<p id="edited" hidden></p>
 <div id="score" class="cards" aria-live="polite" aria-atomic="true">Calculating sample results…</div>
-<div class="choice" role="group" aria-label="Training period"><button type="button" data-end="5" aria-pressed="true">Train through June</button><button type="button" data-end="7" aria-pressed="false">Train through August</button></div>
-<p id="period" class="muted"></p><p class="muted">Changing the cutoff changes the test months and re-estimates only the baseline. The timely rule stays fixed. Scores on different test months do not prove a model improved or worsened through training.</p><p class="muted">Before trusting a backtest, check that each input was available at decision time and compare methods on identical held-out months.</p></section>
-<section class="panel" aria-labelledby="evidence"><h2 id="evidence">Trace the leak</h2><p>For each held-out month, the timely rule uses an example score available at the start. The leaking rule uses the actual end-of-month outcome as its input. That column is a diagnostic, not a forecast.</p>
-<label style="display:flex;align-items:center;gap:.5rem;min-height:44px;width:fit-content;cursor:pointer"><input id="only-disagree" type="checkbox" style="width:1.2rem;height:1.2rem;vertical-align:middle"> Trace only timely-versus-baseline disagreements</label><p id="paired" class="muted" aria-live="polite"></p>
+<p id="period" class="muted"></p>
+<p class="muted">Before trusting a backtest, check that each input was available at decision time and compare methods on identical held-out months.</p></section>
+<section aria-labelledby="evidence"><h2 id="evidence">Trace the leak</h2><p>For each held-out month, the timely rule uses an example score available at the start. The leaking rule uses the actual end-of-month outcome as its input. That column is a diagnostic, not a forecast.</p>
+<label class="only"><input id="only-disagree" type="checkbox"> Trace only timely-versus-baseline disagreements</label><p id="paired" class="muted" aria-live="polite"></p>
 <p id="scroll-tip" class="muted scroll-tip">Scroll the table sideways for all columns. With the table focused, use the Left and Right arrow keys.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Held-out months table" aria-describedby="scroll-tip"><table><caption>Held-out months · outcome labels are synthetic</caption><thead><tr><th scope="col">Month</th><th scope="col">Start score</th><th scope="col">Actual outcome</th><th scope="col">Timely rule</th><th scope="col">Baseline</th><th scope="col">Leaking rule</th></tr></thead><tbody id="cases"></tbody></table></div>
-</section><section class="panel"><details><summary>Method, baseline and limits</summary><p>Classification, not investment advice: the target is an invented binary month label. Baseline always uses the training-period majority (ties resolve to Down). The timely rule, fixed before evaluation, predicts Up for a positive start score. The leaking rule intentionally copies the ending label to expose the worst case. Accuracy is hits divided by held-out months. Data were hand-authored to illustrate leakage, not sampled from markets. No returns, strategy, or real-world effectiveness are claimed. Small samples cannot establish an edge.</p></details></section>
+</section>
+<section class="folds"><details><summary>One month, step by step</summary><div class="example" aria-labelledby="example-title"><p id="example-title"><strong>Synthetic August example, June cutoff</strong></p><p><strong>At the start:</strong> +2 score → timely prediction Up.</p><p><strong>At the end:</strong> actual Down → the invalid rule copies that future Down.</p><p class="muted">August is a held-out month only when training through June.</p></div></details>
+<details><summary>Method, baseline and limits</summary><p>Classification, not investment advice: the target is an invented binary month label. Baseline always uses the training-period majority (ties resolve to Down). The timely rule, fixed before evaluation, predicts Up for a positive start score. The leaking rule intentionally copies the ending label to expose the worst case. Accuracy is hits divided by held-out months. Data were hand-authored to illustrate leakage, not sampled from markets. No returns, strategy, or real-world effectiveness are claimed. Small samples cannot establish an edge.</p><p>Changing the cutoff changes the test months and re-estimates only the baseline. The timely rule stays fixed. Scores on different test months do not prove a model improved or worsened through training.</p><p>Changing how a month ended edits the made-up labels on this page only. It is a what-if, not new evidence.</p></details></section>
+</div>
 </main><script type="module">
 const SAMPLE = Object.freeze([
  ['Jan',3,1],['Feb',0,0],['Mar',2,0],['Apr',1,1],['May',4,1],['Jun',1,0],
@@ -35,11 +108,11 @@ const score=document.querySelector('#score'), cases=document.querySelector('#cas
 const label=n=>n===1?'Up':'Down';
 const opts=[...document.querySelectorAll('button[data-end]')];
 const onlyDisagree=document.querySelector('#only-disagree'), paired=document.querySelector('#paired');
-let activeEnd=5;
+let activeEnd=5, rows=SAMPLE;
 onlyDisagree.addEventListener('change',()=>draw(activeEnd));
 function draw(end) {
  activeEnd=end;
- const a=audit(SAMPLE,end);
+ const a=audit(rows,end);
  const disagreements=a.pairs.filter(r=>r.timely!==r.baseline);
  const timelyOnly=disagreements.filter(r=>r.timely===r.outcome).length;
  const shown=onlyDisagree.checked?disagreements:a.pairs;
@@ -51,6 +124,8 @@ function draw(end) {
  opts.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.end)===end)));
 }
 opts.forEach(b=>b.addEventListener('click',()=>draw(Number(b.dataset.end))));
+// show.js sends the rows again whenever someone changes how a month ended
+document.addEventListener?.('timeproof:rows',e=>{rows=e.detail;draw(activeEnd);});
 const evidenceScroll=document.querySelector('.scroll');
 evidenceScroll.addEventListener('keydown',event=>{
  if(event.target!==evidenceScroll || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -63,4 +138,5 @@ evidenceScroll.addEventListener('keydown',event=>{
  evidenceScroll.scrollLeft=next;
 });
 draw(5);
-</script></body></html>
+</script>
+<script type="module" src="show.js"></script></body></html>
